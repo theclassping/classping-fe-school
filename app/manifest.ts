@@ -8,7 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "ClassPing",
     description: "Portal sekolah untuk staf dan guru ClassPing.",
     start_url: "/",
-    display: "browser",
+    // "standalone" is what lets Android offer its one-tap install dialog.
+    display: "standalone",
     background_color: "#1FA78A",
     theme_color: "#1FA78A",
     icons: [

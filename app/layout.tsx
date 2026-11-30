@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Baloo_2, Plus_Jakarta_Sans } from "next/font/google";
+import InstallShortcut from "./components/InstallShortcut";
 import "./globals.css";
 import "./prototype-latest.css";
 import "./forms.css";
@@ -20,9 +21,10 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
-// Label under the icon when the portal is added to an iPhone home screen.
+// Label under the icon when the portal is added to an iPhone home screen,
+// where it then opens like an app, without the browser bars.
 export const metadata: Metadata = {
-  appleWebApp: { capable: false, title: "ClassPing" },
+  appleWebApp: { capable: true, title: "ClassPing", statusBarStyle: "default" },
 };
 
 export default function RootLayout({
@@ -32,7 +34,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" data-scroll-behavior="smooth" className={`${baloo.variable} ${jakarta.variable}`}>
-      <body>{children}</body>
+      <body>
+        <InstallShortcut />
+        {children}
+      </body>
     </html>
   );
 }
