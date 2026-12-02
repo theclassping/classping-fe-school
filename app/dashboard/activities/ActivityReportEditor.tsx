@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, X, ArrowLeft } from "lucide-react";
+import { ImagePlus, X, ArrowLeft, Undo2 } from "lucide-react";
 import FocusedActivityPhotos from "./FocusedActivityPhotos";
 import { ActivityDraftController, reportRequest } from "./ActivityDraftController";
-import { draftFromRecord, emptyDraft, reportIssues, taggedStudents, selectReportPhoto, removeReportPhoto, type ReportDraft, type ReportPhoto, type ReportRecord } from "./activityEditorState";
+import { draftFromRecord, emptyDraft, reportIssues, taggedStudents, selectReportPhoto, setAsideReportPhoto, restoreReportPhoto, confirmPhotoRemoval, type ReportDraft, type ReportPhoto, type ReportRecord } from "./activityEditorState";
 import { readDraft, removeDraft } from "./activityDraftStore";
 import { loadActivityClasses, type ActivityClass } from "./activityClasses";
 import { loadActivityStudents, type ActivityStudent } from "./activityStudents";
@@ -16,6 +16,9 @@ import { useImageRefresh } from "@/lib/useImageRefresh";
 import { randomId } from "@/lib/uuid";
 import "./activityEditor.css";
 import { STORAGE_RESTORED_EVENT } from "@/lib/storageLimit";
+
+/** How long "Urungkan" stays available after a photo is deleted. */
+const UNDO_WINDOW_MS = 7000;
 
 function PhotoPreview({ photo, close, onImageError }: { photo: ReportPhoto; close: () => void; onImageError: (event: SyntheticEvent<HTMLImageElement>) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -109,6 +112,13 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
   const c = controller;
   const draft = ready ? c?.draft : undefined;
   const classId = draft?.classId || "";
+  // Once the undo window closes the delete is sent to the server.
+  const undoKey = draft?.undoPhoto?.photo.key;
+  useEffect(() => {
+    if (!undoKey || !c) return;
+    const timer = setTimeout(() => c.change(confirmPhotoRemoval, true), UNDO_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [undoKey, c]);
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(async () => {
@@ -179,14 +189,18 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
     const photos: ReportPhoto[] = files.map(file => { const key = randomId(); const url = URL.createObjectURL(file); objectUrls.current.set(key, url); return { key, file, url, upload: "pending", tagState: "group", studentId: "", caption: "" }; });
     change(d => ({ ...d, photos: [...d.photos, ...photos], expanded: d.expanded || photos[0]?.key || "" }), true);
   };
+  // The photo leaves the report at once but the server is told only after the undo window, so Urungkan always works.
   const removePhoto = (photo: ReportPhoto) => {
-    if (!window.confirm("Hapus foto ini dari laporan? Catatan siswa tetap disimpan dalam draft.")) return;
-    change(d => removeReportPhoto(d, photo.key), true);
+    const replacing = !!c.draft.undoPhoto;
+    setActionError("");
+    c.change(d => setAsideReportPhoto(d, photo.key), replacing, replacing);
   };
+  const undoRemove = () => { setActionError(""); c.change(restoreReportPhoto, false, false); };
+  const settleRemoval = () => { if (c.draft.undoPhoto) c.change(confirmPhotoRemoval, false); };
   const reorder = (index: number, offset: number) => change(d => { const photos = [...d.photos]; [photos[index], photos[index + offset]] = [photos[index + offset], photos[index]]; return { ...d, photos }; }, true);
   const saveDraft = async (close = false) => {
     if (draft.published && !window.confirm("Simpan sebagai draft dan sembunyikan aktivitas ini dari wali murid sampai dipublikasikan kembali?")) return;
-    setBusy(true); setActionError("");
+    setBusy(true); setActionError(""); settleRemoval();
     try {
       if (c.draft.published) c.change(d => ({ ...d, published: false }), false);
       try { await c.sync(); } catch (error) { await c.flushLocal(); if (!close) throw error; }
@@ -196,6 +210,7 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
     finally { setBusy(false); }
   };
   const review = () => {
+    settleRemoval();
     setShowIssues(true);
     if (issues.length) {
       const firstIncomplete = draft.photos.find(photo => photo.upload !== "complete" || photo.tagState === "unreviewed" || (photo.tagState === "individual" && !draft.remarks[photo.studentId]?.trim()));
@@ -242,6 +257,7 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
       </div></details>
       {rosterError && <p className="report-error" role="alert">{rosterError} <button type="button" onClick={() => setRetryLoad(n => n + 1)}>Coba lagi</button></p>}
       <div className="report-photo-heading"><div><h3>Foto kegiatan</h3><p>{tagged.length} siswa · {draft.photos.filter(p => p.tagState === "group").length} foto bersama</p></div><label className="report-add"><ImagePlus size={18} /> Tambah foto<input type="file" multiple accept="image/*" onChange={e => { addPhotos(Array.from(e.target.files || [])); e.target.value = ""; }} /></label></div>
+      {draft.undoPhoto && <p className="report-undo" role="status"><span>Foto dihapus dari laporan.</span><button type="button" onClick={undoRemove}><Undo2 size={16} aria-hidden="true" /> Urungkan</button></p>}
       {!draft.photos.length && <div className="report-empty"><ImagePlus size={32} /><p>Tambahkan foto, lalu pilih nama siswa atau Foto bersama.</p><small>Catatan cukup ditulis sekali untuk setiap siswa.</small></div>}
       <FocusedActivityPhotos draft={draft} students={students} rosterLoading={rosterLoading} rosterError={rosterError} showIssues={showIssues}
         onSelect={index => c.change(d => selectReportPhoto(d, index), false, false)}

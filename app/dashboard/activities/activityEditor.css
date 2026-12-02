@@ -9,3 +9,7 @@
 .report-preview-hint{margin:0 0 20px;color:#6E5F53;font-size:14px;line-height:1.6}
 
 .report-heading{margin-bottom:16px}.report-details{padding-bottom:10px;margin-bottom:14px}.report-photo-heading{margin-bottom:6px}.report-participants{margin-top:16px;margin-bottom:0;padding-bottom:8px;border-bottom:0}.report-actions{margin-top:12px;padding-top:12px}
+
+/* Undo bar shown for a few seconds after a photo is deleted. */
+.report-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:14px}
+.report-undo button{flex:none;min-height:36px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:0 14px;background:#fff;color:var(--green);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
