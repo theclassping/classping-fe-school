@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useImageRefresh } from "@/lib/useImageRefresh";
+import { paymentMethodLabel, paymentStatusLabel } from "../paymentLabels";
+import PaymentProofLightbox from "../PaymentProofLightbox";
 
 type PaymentProof = {
   id: number;
@@ -91,21 +92,7 @@ export default function PaymentViewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedProof, setSelectedProof] = useState<{ id: number; alt: string } | null>(null);
-  const [proofZoom, setProofZoom] = useState(1);
-
-  useEffect(() => {
-    if (!selectedProof) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedProof(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [selectedProof]);
+  const closeProof = useCallback(() => setSelectedProof(null), []);
   const [notFound, setNotFound] = useState(false);
   const paymentId = payment?.id;
   const onImageError = useImageRefresh(useCallback(async () => {
@@ -126,7 +113,7 @@ export default function PaymentViewPage() {
 
     async function loadPayment() {
       if (!paymentId || !/^\d+$/.test(paymentId)) {
-        setError("Payment ID is missing or invalid.");
+        setError("ID pembayaran tidak ada atau tidak valid.");
         setLoading(false);
         return;
       }
@@ -146,7 +133,7 @@ export default function PaymentViewPage() {
           setNotFound(true);
           return;
         }
-        if (!response.ok) throw new Error("Failed to load payment details.");
+        if (!response.ok) throw new Error("Gagal memuat detail pembayaran.");
 
         const data = await response.json();
         setPayment(data.data ?? data);
@@ -161,7 +148,7 @@ export default function PaymentViewPage() {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "Failed to load payment details.",
+            : "Gagal memuat detail pembayaran.",
         );
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -187,7 +174,7 @@ export default function PaymentViewPage() {
         </div>
 
         {loading ? (
-          <p className="empty-state">Loading payment details...</p>
+          <p className="empty-state">Memuat detail pembayaran…</p>
         ) : notFound ? (
           <p className="empty-state">Belum ada pembayaran yang dilakukan</p>
         ) : error ? (
@@ -222,40 +209,40 @@ export default function PaymentViewPage() {
                 </div>
                 <div className="detail-item">
                   <span>Metode Pembayaran</span>
-                  <strong>{payment.payment_method}</strong>
+                  <strong>{paymentMethodLabel(payment.payment_method)}</strong>
                 </div>
                 <div className="detail-item">
                   <span>Status</span>
                   <strong>
-                    <span className="status-badge">{payment.status}</span>
+                    <span className="status-badge">{paymentStatusLabel(payment.status)}</span>
                   </strong>
                 </div>
                 <div className="detail-item">
-                  <span>Submitted</span>
+                  <span>Dikirim</span>
                   <strong>{formatDate(payment.submitted_at)}</strong>
                 </div>
                 <div className="detail-item">
-                  <span>Paid</span>
+                  <span>Dibayar</span>
                   <strong>{formatDate(payment.paid_at)}</strong>
                 </div>
                 <div className="detail-item">
-                  <span>Verified</span>
+                  <span>Diverifikasi</span>
                   <strong>{formatDate(payment.verified_at)}</strong>
                 </div>
                 <div className="detail-item">
-                  <span>Verified By</span>
+                  <span>Diverifikasi oleh</span>
                   <strong>{verifierName(payment.verified_by)}</strong>
                 </div>
                 <div className="detail-item">
-                  <span>Rejection Reason</span>
+                  <span>Alasan penolakan</span>
                   <strong>{payment.rejection_reason ?? "-"}</strong>
                 </div>
               </div>
 
               <div className="payment-proofs">
-                <h3>Payment Proofs</h3>
+                <h3>Bukti pembayaran</h3>
                 {payment.proofs.length === 0 ? (
-                  <p>No payment proofs uploaded.</p>
+                  <p>Belum ada bukti pembayaran yang diunggah.</p>
                 ) : (
                   payment.proofs.map((proof) => {
                     const image = proofImageData(proof);
@@ -266,20 +253,19 @@ export default function PaymentViewPage() {
                         <button
                           className="payment-proof-preview"
                           type="button"
-                          aria-label={`View payment proof ${proof.id} larger`}
+                          aria-label={`Perbesar bukti pembayaran ${proof.id}`}
                           onClick={() => {
-                            setSelectedProof({ id: proof.id, alt: `Payment proof ${proof.id}` });
-                            setProofZoom(1);
+                            setSelectedProof({ id: proof.id, alt: `Bukti pembayaran ${proof.id}` });
                           }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={image} alt={`Payment proof ${proof.id}`} onError={onImageError} />
-                          <span>Click to enlarge</span>
+                          <img src={image} alt={`Bukti pembayaran ${proof.id}`} onError={onImageError} />
+                          <span>Klik untuk memperbesar</span>
                         </button>
                         )}
                         <div className="payment-proof-meta">
-                          <strong>Proof #{proof.id}</strong>
-                          <p>Uploaded {formatDate(proof.uploaded_at)}</p>
+                          <strong>Bukti #{proof.id}</strong>
+                          <p>Diunggah {formatDate(proof.uploaded_at)}</p>
                           {!hasImage && <p>{image}</p>}
                         </div>
                       </div>
@@ -293,43 +279,7 @@ export default function PaymentViewPage() {
       </section>
     </main>
     {selectedProof && selectedProofSrc && (
-      <div
-        className="payment-proof-lightbox"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Payment proof image viewer"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) setSelectedProof(null);
-        }}
-      >
-        <div className="payment-proof-lightbox__toolbar">
-          <strong>{selectedProof.alt}</strong>
-          <div className="payment-proof-lightbox__controls">
-            <button type="button" aria-label="Zoom out" onClick={() => setProofZoom((zoom) => Math.max(0.5, zoom - 0.25))} disabled={proofZoom <= 0.5}>
-              <ZoomOut aria-hidden="true" />
-            </button>
-            <span aria-live="polite">{Math.round(proofZoom * 100)}%</span>
-            <button type="button" aria-label="Zoom in" onClick={() => setProofZoom((zoom) => Math.min(3, zoom + 0.25))} disabled={proofZoom >= 3}>
-              <ZoomIn aria-hidden="true" />
-            </button>
-            <button type="button" aria-label="Reset zoom" onClick={() => setProofZoom(1)} disabled={proofZoom === 1}>
-              <RotateCcw aria-hidden="true" />
-            </button>
-            <button type="button" aria-label="Close image viewer" onClick={() => setSelectedProof(null)}>
-              <X aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <div className="payment-proof-lightbox__viewport">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={selectedProofSrc}
-            alt={selectedProof.alt}
-            onError={onImageError}
-            style={{ transform: `scale(${proofZoom})` }}
-          />
-        </div>
-      </div>
+      <PaymentProofLightbox key={selectedProof.id} src={selectedProofSrc} alt={selectedProof.alt} onClose={closeProof} onImageError={onImageError} />
     )}
     </>
   );
