@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import {
   ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight,
-  Grid2X2, Maximize2, MoreHorizontal, Users, X,
+  Grid2X2, Maximize2, MoreHorizontal, Trash2, Users, X,
 } from "lucide-react";
 import type { ActivityStudent } from "./activityStudents";
 import { activePhotoIndex, type ReportDraft, type ReportPhoto } from "./activityEditorState";
@@ -113,7 +113,7 @@ export default function FocusedActivityPhotos(props: Props) {
         <div>
           <button type="button" disabled={index === 0} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onMove(index, -1); }}><ArrowUp size={17} /> Pindahkan ke depan</button>
           <button type="button" disabled={index === draft.photos.length - 1} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onMove(index, 1); }}><ArrowDown size={17} /> Pindahkan ke belakang</button>
-          <button type="button" onClick={() => onRemove(photo)}><X size={17} /> Hapus foto</button>
+          <button type="button" onClick={() => onRemove(photo)}><Trash2 size={17} /> Hapus foto</button>
         </div>
       </details>
     </div>
@@ -125,6 +125,9 @@ export default function FocusedActivityPhotos(props: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo.url} alt={`Foto kegiatan ${index + 1}`} onError={onImageError} />
           <span className="focus-zoom"><Maximize2 size={15} /> Perbesar</span>
+        </button>
+        <button type="button" className="focus-delete" onClick={() => onRemove(photo)} aria-label={`Hapus foto ${index + 1}`}>
+          <Trash2 size={16} aria-hidden="true" /> Hapus
         </button>
         {photo.upload !== "complete" && <p className="report-upload-status" role="status">
           {photo.upload === "uploading" ? "Mengunggah foto…" : photo.upload === "error" ? (photo.error || "Unggahan gagal") : "Menunggu unggahan"}

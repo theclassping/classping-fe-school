@@ -60,6 +60,29 @@
 .focus-photo-menu button:hover { background: #E3F1EE; }
 .focus-workspace { display: grid; gap: 16px; }
 .focus-picture-area, .focus-form { min-width: 0; }
+.focus-picture-area { position: relative; }
+/* Delete sits on the photo itself, so it is found without opening the options menu. */
+.focus-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #F3C9C2;
+  border-radius: 999px;
+  padding: 0 14px;
+  background: #fffffff2;
+  color: #A8322A;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(58,47,39,.14);
+}
+.focus-delete:hover { background: #FCE6E0; }
 .focus-picture {
   position: relative;
   display: block;

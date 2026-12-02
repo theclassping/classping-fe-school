@@ -45,7 +45,9 @@ export async function writeDraft(entry: StoredDraft): Promise<void> {
     const key = `${entry.key}:photo:${photo.key}`;
     if (!storedFiles.has(key)) files.push({ key, file });
     return { ...metadata, localFileKey: key };
-  }) } };
+  }),
+    // The set-aside photo is only restorable while the page stays open, so its file is not stored.
+    undoPhoto: entry.draft.undoPhoto && { ...entry.draft.undoPhoto, photo: { ...entry.draft.undoPhoto.photo, file: undefined } } } };
   return new Promise((resolve, reject) => {
     const tx = database.transaction(["drafts", "files"], "readwrite");
     const fileStore = tx.objectStore("files");
@@ -55,7 +57,11 @@ export async function writeDraft(entry: StoredDraft): Promise<void> {
     const keys = fileStore.getAllKeys();
     keys.onsuccess = () => {
       const retained = new Set(snapshot.draft.photos.map(p => p.localFileKey));
-      for (const key of keys.result) if (String(key).startsWith(`${entry.key}:photo:`) && !retained.has(String(key))) fileStore.delete(key);
+      for (const key of keys.result) if (String(key).startsWith(`${entry.key}:photo:`) && !retained.has(String(key))) {
+        fileStore.delete(key);
+        // A restored photo must be written again.
+        storedFiles.delete(String(key));
+      }
     };
     tx.oncomplete = () => { files.forEach(file => storedFiles.add(file.key)); resolve(); };
     tx.onerror = tx.onabort = () => { storedFiles.clear(); reject(tx.error || new Error("Draft belum tersimpan di perangkat.")); };
