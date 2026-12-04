@@ -6,6 +6,8 @@ import {
     loadActivity,
     type ActivityDetailRecord,
 } from "../activityApi";
+import ActivityMedia from "../ActivityMedia";
+import { isVideoMedia } from "../mediaType";
 
 export default function ViewActivityPage() {
     const [activity, setActivity] =
@@ -184,8 +186,9 @@ export default function ViewActivityPage() {
 
                                     return (
                                         <figure key={image.id} className="activity-photo">
-                                            <img
+                                            <ActivityMedia
                                                 src={image.image_url}
+                                                video={isVideoMedia({ imageData: image.image_data, url: image.image_url })}
                                                 alt={caption || activity.name}
                                             />
                                             {caption && <figcaption>{caption}</figcaption>}

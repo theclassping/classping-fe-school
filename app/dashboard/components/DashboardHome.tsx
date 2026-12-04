@@ -19,6 +19,7 @@ import type { SessionUser } from "@/lib/session";
 import { loadList } from "@/lib/loadList";
 import { loadActivities } from "../activities/activityApi";
 import type { Activity } from "../activities/activityData";
+import ActivityMedia from "../activities/ActivityMedia";
 import StorageMonitoring from "./StorageMonitoring";
 
 type SubmittedPayment = {
@@ -226,7 +227,7 @@ export default function DashboardHome() {
                   {drafts.slice(0, 4).map((draft) => (
                     <li className="home-draft" key={draft.slug}>
                       <div className="home-draft-cover">
-                        {draft.imageUrl ? <img src={draft.imageUrl} alt="" /> : <Camera aria-hidden="true" />}
+                        {draft.imageUrl ? <ActivityMedia src={draft.imageUrl} video={!!draft.videoUrls?.includes(draft.imageUrl)} thumbnail alt="" /> : <Camera aria-hidden="true" />}
                         <b>{draft.photos} foto</b>
                       </div>
                       <div className="home-draft-copy">
@@ -260,7 +261,7 @@ export default function DashboardHome() {
                 {recent.map((activity) => (
                   <li key={activity.slug}>
                     <Link href={`/dashboard/activities/view?activity=${activity.slug}`}>
-                      <span className="home-recent-thumb">{activity.imageUrl ? <img src={activity.imageUrl} alt="" /> : <Camera aria-hidden="true" />}</span>
+                      <span className="home-recent-thumb">{activity.imageUrl ? <ActivityMedia src={activity.imageUrl} video={!!activity.videoUrls?.includes(activity.imageUrl)} thumbnail alt="" /> : <Camera aria-hidden="true" />}</span>
                       <span className="home-recent-copy"><strong>{activity.title}</strong><small>{activity.className} · {formatDay(activity.date)} · {activity.photos} foto</small></span>
                       <ArrowRight aria-hidden="true" />
                     </Link>
