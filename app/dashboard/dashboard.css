@@ -166,7 +166,7 @@
 .home-draft:first-child { border-top: 0; }
 .home-draft-cover { position: relative; width: 84px; height: 84px; display: grid; place-items: center; overflow: hidden; border-radius: 18px; background: linear-gradient(135deg, var(--sun-soft), var(--peach-soft)); color: var(--warning); }
 .home-draft:nth-child(even) .home-draft-cover { background: linear-gradient(135deg, var(--sky-soft), var(--mint)); color: var(--green); }
-.home-draft-cover img { width: 100%; height: 100%; object-fit: cover; }
+.home-draft-cover img, .home-draft-cover video { width: 100%; height: 100%; object-fit: cover; }
 .home-draft-cover > svg { width: 28px; height: 28px; }
 .home-draft-cover b { position: absolute; right: 6px; bottom: 6px; padding: 3px 7px; border-radius: 999px; background: rgba(58,47,39,.72); color: #fff; font-size: 9px; }
 .home-draft-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -179,8 +179,8 @@
 .home-recent-list li a { display: grid; grid-template-columns: 52px minmax(0, 1fr) 18px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .home-recent-list li:first-child a { border-top: 0; }
 .home-recent-list li a:hover strong { color: var(--green); }
-.home-recent-thumb { width: 52px; height: 52px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--mint); color: var(--green); }
-.home-recent-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.home-recent-thumb { position: relative; width: 52px; height: 52px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--mint); color: var(--green); }
+.home-recent-thumb img, .home-recent-thumb video { width: 100%; height: 100%; object-fit: cover; }
 .home-recent-thumb svg { width: 20px; height: 20px; }
 .home-recent-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .home-recent-copy strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

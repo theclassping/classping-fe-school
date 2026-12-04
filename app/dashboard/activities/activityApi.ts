@@ -1,5 +1,6 @@
 import { loadList } from "@/lib/loadList";
 import type { Activity } from "./activityData";
+import { isVideoMedia } from "./mediaType";
 
 type ActivityStudentRecord = {
     first_name?: string;
@@ -136,6 +137,7 @@ export function normalizeActivities(data: unknown): Activity[] {
       const firstImage = record.activity_images?.[0];
       const imageRecords = record.activity_images ?? record.images ?? [];
       const imageUrls = imageRecords.map((image) => image.image_url).filter((url): url is string => Boolean(url));
+      const videoUrls = imageRecords.filter((image) => image.image_url && isVideoMedia({ imageData: image.image_data, url: image.image_url })).map((image) => image.image_url as string);
       const taggedStudentIds = new Set(
         imageRecords.flatMap((image) => image.student_ids ?? (image.student_id == null ? [] : [image.student_id])),
       );
@@ -146,6 +148,7 @@ export function normalizeActivities(data: unknown): Activity[] {
         avatar: "📷",
         imageUrl: firstImage?.image_url,
         imageUrls,
+        videoUrls,
         className,
         classLabel: className,
         classId: Number.isInteger(Number(record.class_id)) && Number(record.class_id) > 0 ? Number(record.class_id) : undefined,
