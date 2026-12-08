@@ -3,6 +3,7 @@
 import { Download, Upload } from "lucide-react";
 import { useState } from "react";
 import type { Payment } from "./page";
+import { paymentMethodLabel, paymentStatusLabel } from "./paymentLabels";
 import styles from "./Payments.module.css";
 
 type ImportRow = { invoice_no: string; student_name: string; class_name: string; fee_type_name: string; student_invoice_id: number; amount: string; payment_method: string; status: string };
@@ -73,10 +74,9 @@ export default function PaymentTransfer({ payments, filteredPayments, disabled, 
           method = detail.payment_method;
           verifiedAt = detail.verified_at;
         }
-        const methods: Record<string, string> = { cash: "Tunai", bank_transfer: "Transfer Bank", qris: "QRIS" };
         data.push([index + 1, payment.invoice_no, payment.student_name, payment.class_name, payment.fee_type_name,
-          payment.payment_date || "-", payment.total_amount, payment.status,
-          method ? methods[method] ?? method : "-", verifiedAt?.slice(0, 10) || "-"]);
+          payment.payment_date || "-", payment.total_amount, paymentStatusLabel(payment.status),
+          paymentMethodLabel(method), verifiedAt?.slice(0, 10) || "-"]);
       }
       await downloadExcel("pembayaran.xlsx", [
         ["No", "invoice_no", "Nama Siswa", "Kelas", "Jenis Pembayaran", "Tanggal Bayar", "Jumlah", "Status", "Metode Pembayaran", "Tanggal Verifikasi"],
