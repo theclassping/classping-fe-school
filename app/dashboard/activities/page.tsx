@@ -2,24 +2,25 @@
 
 import Link from "next/link";
 import { Eye, Pencil, Trash2, UsersRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useImageRefresh } from "@/lib/useImageRefresh";
 import styles from "../components/TableActions.module.css";
 import ListPagination, { useListPagination } from "../components/ListPagination";
 import { loadActivities } from "./activityApi";
 import type { Activity } from "./activityData";
 import DeleteActivityDialog from "./DeleteActivityDialog";
+import ActivityMedia, { type MediaErrorHandler } from "./ActivityMedia";
 import ActivityDateFilter from "@/features/activities/components/ActivityDateFilter";
 import AlbumButton from "@/features/album/components/AlbumButton";
 import { formatSelection, matchesDateFilter, todayKey, type ActivityDateFilter as DateFilter } from "@/features/activities/dateFilter";
 
-function ActivityCover({ activity, onImageError }: { activity: Activity; onImageError: (event: SyntheticEvent<HTMLImageElement>) => void }) {
+function ActivityCover({ activity, onImageError }: { activity: Activity; onImageError: MediaErrorHandler }) {
   const [index, setIndex] = useState(0);
   const images = activity.imageUrls?.length ? activity.imageUrls : activity.imageUrl ? [activity.imageUrl] : [];
   const image = images[index] ?? images[0];
   return (
     <div className={`activity-cover art-${activity.slug === "melukis-dengan-jari" ? "paint" : activity.slug === "menanam-kacang-hijau" ? "garden" : "music"}`}>
-      {image ? <img className="activity-cover-image" src={image} alt={activity.title} onError={onImageError} /> : <span>{activity.avatar}</span>}
+      {image ? <ActivityMedia key={image} className="activity-cover-image" src={image} video={!!activity.videoUrls?.includes(image)} alt={activity.title} onError={onImageError} /> : <span>{activity.avatar}</span>}
       {images.length > 1 && (
         <>
           <button type="button" className="activity-cover-arrow previous" aria-label="Foto sebelumnya" onClick={() => setIndex((index - 1 + images.length) % images.length)}>‹</button>

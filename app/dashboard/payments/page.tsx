@@ -10,6 +10,7 @@ import {
   Search,
 } from "lucide-react";
 import Link from "next/link";
+import { paymentStatusLabel } from "./paymentLabels";
 import { useEffect, useMemo, useState } from "react";
 import { loadList } from "@/lib/loadList";
 import { toAmount } from "@/lib/format";
@@ -77,6 +78,8 @@ type PaymentSortKey = "student_name" | "class_name" | "fee_type_name" | "payment
 
 function paymentSortValue(payment: Payment, key: PaymentSortKey): SortValue {
   if (key === "total_amount") return toAmount(payment.total_amount);
+  // Sorted by the wording on screen, so the order matches what staff read.
+  if (key === "status") return paymentStatusLabel(payment.status);
   const value = payment[key];
   return value === "-" ? "" : value;
 }
@@ -121,7 +124,7 @@ export default function PaymentsPage() {
         window.location.href = "/login";
         return;
       }
-      if (!sessionResponse.ok) throw new Error("Failed to load session.");
+      if (!sessionResponse.ok) throw new Error("Gagal memuat sesi.");
       const session = await sessionResponse.json();
       const branchId = session.user?.branch_id;
       if (!Number.isInteger(branchId) || branchId <= 0) {
@@ -134,7 +137,7 @@ export default function PaymentsPage() {
       setPage(1);
     } catch (loadError) {
       console.error(loadError);
-      setError("Failed to load payments.");
+      setError("Gagal memuat pembayaran.");
     } finally {
       setLoading(false);
     }
@@ -314,7 +317,7 @@ export default function PaymentsPage() {
             >
               <option value="ALL">Semua Status</option>
               {statuses.map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>{paymentStatusLabel(status)}</option>
               ))}
             </select>
             </label>
@@ -339,7 +342,7 @@ export default function PaymentsPage() {
         )}
 
         {loading ? (
-          <p className="empty-state">Loading payments...</p>
+          <p className="empty-state">Memuat pembayaran…</p>
         ) : error ? (
           <div className="empty-state">
             <p>{error}</p>
@@ -389,7 +392,7 @@ export default function PaymentsPage() {
                             : "status-pending"
                         }
                       >
-                        {payment.status}
+                        {paymentStatusLabel(payment.status)}
                       </span>
                     </td>
                     <td>

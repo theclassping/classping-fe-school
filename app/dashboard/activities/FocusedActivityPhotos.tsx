@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight,
-  Grid2X2, Maximize2, MoreHorizontal, Trash2, Users, X,
+  Grid2X2, Maximize2, MoreHorizontal, Trash2, Play, Users, X,
 } from "lucide-react";
 import type { ActivityStudent } from "./activityStudents";
 import { activePhotoIndex, type ReportDraft, type ReportPhoto } from "./activityEditorState";
+import ActivityMedia, { type MediaErrorHandler } from "./ActivityMedia";
+import { isVideoMedia } from "./mediaType";
 import "./focusedActivityPhotos.css";
 
 type Props = {
@@ -23,7 +25,7 @@ type Props = {
   onPreview: (photo: ReportPhoto) => void;
   onRemove: (photo: ReportPhoto) => void;
   onMove: (index: number, offset: number) => void;
-  onImageError: (event: SyntheticEvent<HTMLImageElement>) => void;
+  onImageError: MediaErrorHandler;
 };
 
 function photoStatus(photo: ReportPhoto, remarks: Record<string, string>) {
@@ -38,7 +40,7 @@ function PhotoOverview({ draft, students, close, select, onImageError }: {
   students: ActivityStudent[];
   close: () => void;
   select: (index: number) => void;
-  onImageError: (event: SyntheticEvent<HTMLImageElement>) => void;
+  onImageError: MediaErrorHandler;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const names = new Map(students.map(student => [student.id, student.name]));
@@ -58,8 +60,7 @@ function PhotoOverview({ draft, students, close, select, onImageError }: {
           aria-label={`Buka foto ${index + 1}: ${name}, ${photoStatus(photo, draft.remarks)}`}
           onClick={() => { select(index); close(); }}>
           <span className="focus-overview-image">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={`Foto kegiatan ${index + 1}`} loading="lazy" onError={onImageError} />
+            <ActivityMedia src={photo.url} video={isVideoMedia(photo)} thumbnail alt={`Media kegiatan ${index + 1}`} loading="lazy" onError={onImageError} />
             <span>{index + 1}</span>
           </span>
           <strong>{name}</strong>
@@ -121,16 +122,15 @@ export default function FocusedActivityPhotos(props: Props) {
     <div className="focus-workspace">
       <div className="focus-picture-area">
         <button type="button" className="focus-picture" disabled={!photo.url}
-          onClick={() => onPreview(photo)} aria-label={`Perbesar foto ${index + 1}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.url} alt={`Foto kegiatan ${index + 1}`} onError={onImageError} />
-          <span className="focus-zoom"><Maximize2 size={15} /> Perbesar</span>
+          onClick={() => onPreview(photo)} aria-label={`${isVideoMedia(photo) ? "Putar video" : "Perbesar foto"} ${index + 1}`}>
+          <ActivityMedia src={photo.url} video={isVideoMedia(photo)} thumbnail alt={`Media kegiatan ${index + 1}`} onError={onImageError} />
+          <span className="focus-zoom">{isVideoMedia(photo) ? <><Play size={15} /> Putar</> : <><Maximize2 size={15} /> Perbesar</>}</span>
         </button>
         <button type="button" className="focus-delete" onClick={() => onRemove(photo)} aria-label={`Hapus foto ${index + 1}`}>
           <Trash2 size={16} aria-hidden="true" /> Hapus
         </button>
         {photo.upload !== "complete" && <p className="report-upload-status" role="status">
-          {photo.upload === "uploading" ? "Mengunggah foto…" : photo.upload === "error" ? (photo.error || "Unggahan gagal") : "Menunggu unggahan"}
+          {photo.upload === "uploading" ? "Mengunggah…" : photo.upload === "error" ? (photo.error || "Unggahan gagal") : "Menunggu unggahan"}
           {photo.upload === "error" && <button type="button" onClick={() => onRetry(photo.key)}>Coba lagi</button>}
         </p>}
       </div>
@@ -184,8 +184,7 @@ export default function FocusedActivityPhotos(props: Props) {
             aria-label={`Pilih foto ${position + 1}: ${label}, ${photoStatus(item, draft.remarks)}`}
             onClick={() => selectFromGallery(position)}>
             <span className="focus-filmstrip-image">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.url} alt="" loading="lazy" onError={onImageError} />
+              <ActivityMedia src={item.url} video={isVideoMedia(item)} thumbnail alt="" loading="lazy" onError={onImageError} />
               <span className="focus-filmstrip-number">{position + 1}</span>
               {done && <span className="focus-filmstrip-done"><Check size={11} aria-hidden="true" /></span>}
             </span>

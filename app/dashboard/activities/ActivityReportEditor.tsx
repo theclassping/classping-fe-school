@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useReducer, useRef, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, X, ArrowLeft, Undo2 } from "lucide-react";
 import FocusedActivityPhotos from "./FocusedActivityPhotos";
+import ActivityMedia, { type MediaErrorHandler } from "./ActivityMedia";
+import { isVideoMedia, MAX_VIDEO_BYTES, MEDIA_ACCEPT } from "./mediaType";
 import { ActivityDraftController, reportRequest } from "./ActivityDraftController";
 import { draftFromRecord, emptyDraft, reportIssues, taggedStudents, selectReportPhoto, setAsideReportPhoto, restoreReportPhoto, confirmPhotoRemoval, type ReportDraft, type ReportPhoto, type ReportRecord } from "./activityEditorState";
 import { readDraft, removeDraft } from "./activityDraftStore";
@@ -25,8 +27,7 @@ function PhotoPreview({ photo, close, onImageError }: { photo: ReportPhoto; clos
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className="report-photo-dialog" aria-label="Pratinjau foto aktivitas" onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <button type="button" onClick={close} aria-label="Tutup pratinjau"><X size={22} /></button>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={photo.url} alt="Pratinjau foto kegiatan" onError={onImageError} />
+    <ActivityMedia src={photo.url} video={isVideoMedia(photo)} alt="Pratinjau media kegiatan" onError={onImageError} />
   </dialog>;
 }
 
@@ -185,7 +186,9 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
   const selectStudent = (key: string, value: string) => change(d => ({ ...d, expanded: value && value !== "group" ? key : d.expanded,
     photos: d.photos.map(p => p.key === key ? { ...p, studentId: value === "group" ? "" : value, tagState: value === "group" ? "group" : value ? "individual" : "unreviewed" } : p) }), true);
   const addPhotos = (files: File[]) => {
-    if (files.some(f => !f.type.startsWith("image/"))) { setActionError("Pilih file gambar untuk diunggah."); return; }
+    if (files.some(f => !f.type.startsWith("image/") && !f.type.startsWith("video/"))) { setActionError("Pilih file foto atau video untuk diunggah."); return; }
+    if (files.some(f => f.type.startsWith("video/") && f.size > MAX_VIDEO_BYTES)) { setActionError(`Ukuran video maksimal ${MAX_VIDEO_BYTES / 1024 / 1024} MB.`); return; }
+    setActionError("");
     const photos: ReportPhoto[] = files.map(file => { const key = randomId(); const url = URL.createObjectURL(file); objectUrls.current.set(key, url); return { key, file, url, upload: "pending", tagState: "group", studentId: "", caption: "" }; });
     change(d => ({ ...d, photos: [...d.photos, ...photos], expanded: d.expanded || photos[0]?.key || "" }), true);
   };
@@ -241,8 +244,7 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
     <fieldset disabled={busy} className="report-body">
     {draft.review ? <section className="report-review"><h3 ref={reviewHeading} tabIndex={-1}>Pratinjau laporan</h3><p className="report-preview-hint">Belum dipublikasikan. Periksa laporan sebelum menekan Publikasikan.</p><h4>{draft.title}</h4><p>{classes.find(k => k.id === draft.classId)?.label} · {draft.date}</p><p className="report-description">{draft.description}</p><p>{draft.photos.length} foto · {tagged.length} siswa · {draft.photos.filter(p => p.tagState === "group").length} foto bersama</p>
       <div className="report-review-photos">{draft.photos.map((photo, i) => <button type="button" key={photo.key} onClick={() => setPreview(photo.key)} aria-label={`Pratinjau foto ${i + 1}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo.url} alt={`Foto ${i + 1}`} onError={onImageError} /><span>{photo.tagState === "group" ? "Foto bersama" : photo.tagState === "legacy" ? "Foto lama" : names.get(photo.studentId) || "Siswa"}</span>
+        <span className="report-review-media"><ActivityMedia src={photo.url} video={isVideoMedia(photo)} thumbnail alt={`Media ${i + 1}`} loading="lazy" onError={onImageError} /></span><span>{photo.tagState === "group" ? "Foto bersama" : photo.tagState === "legacy" ? "Foto lama" : names.get(photo.studentId) || "Siswa"}</span>
       </button>)}</div>
       {tagged.map(id => <div className="report-review-note" key={id}><strong>Catatan untuk {names.get(id) || "siswa"}</strong><p>{draft.remarks[id]}</p></div>)}
       <p className="report-privacy">Foto individual dan catatan hanya untuk wali siswa terkait. Foto bersama dibagikan kepada wali peserta kegiatan.</p>
@@ -256,9 +258,9 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
         <label className="report-full">Deskripsi kegiatan<textarea rows={3} value={draft.description} placeholder="Ceritakan kegiatan kelas secara umum…" onChange={e => field("description", e.target.value)} onBlur={() => c.schedule(true)} /></label>
       </div></details>
       {rosterError && <p className="report-error" role="alert">{rosterError} <button type="button" onClick={() => setRetryLoad(n => n + 1)}>Coba lagi</button></p>}
-      <div className="report-photo-heading"><div><h3>Foto kegiatan</h3><p>{tagged.length} siswa · {draft.photos.filter(p => p.tagState === "group").length} foto bersama</p></div><label className="report-add"><ImagePlus size={18} /> Tambah foto<input type="file" multiple accept="image/*" onChange={e => { addPhotos(Array.from(e.target.files || [])); e.target.value = ""; }} /></label></div>
+      <div className="report-photo-heading"><div><h3>Foto kegiatan</h3><p>{tagged.length} siswa · {draft.photos.filter(p => p.tagState === "group").length} foto bersama</p></div><label className="report-add"><ImagePlus size={18} /> Tambah foto/video<input type="file" multiple accept={MEDIA_ACCEPT} onChange={e => { addPhotos(Array.from(e.target.files || [])); e.target.value = ""; }} /></label></div>
       {draft.undoPhoto && <p className="report-undo" role="status"><span>Foto dihapus dari laporan.</span><button type="button" onClick={undoRemove}><Undo2 size={16} aria-hidden="true" /> Urungkan</button></p>}
-      {!draft.photos.length && <div className="report-empty"><ImagePlus size={32} /><p>Tambahkan foto, lalu pilih nama siswa atau Foto bersama.</p><small>Catatan cukup ditulis sekali untuk setiap siswa.</small></div>}
+      {!draft.photos.length && <div className="report-empty"><ImagePlus size={32} /><p>Tambahkan foto atau video, lalu pilih nama siswa atau Foto bersama.</p><small>Catatan cukup ditulis sekali untuk setiap siswa.</small></div>}
       <FocusedActivityPhotos draft={draft} students={students} rosterLoading={rosterLoading} rosterError={rosterError} showIssues={showIssues}
         onSelect={index => c.change(d => selectReportPhoto(d, index), false, false)}
         onStudentChange={selectStudent}

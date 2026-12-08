@@ -4,6 +4,8 @@ export type Activity = {
   avatar: string;
   imageUrl?: string;
   imageUrls?: string[];
+  /** Subset of imageUrls that are videos. */
+  videoUrls?: string[];
   className: string;
   classLabel: string;
   /** Backend class id, for the class album. */

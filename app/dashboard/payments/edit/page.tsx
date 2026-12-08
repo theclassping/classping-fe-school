@@ -7,6 +7,14 @@ import { resizeImageForUpload } from "@/lib/imageResize";
 import { notifySaved } from "@/lib/notifications";
 import { useImageRefresh } from "@/lib/useImageRefresh";
 import { reportStorageBlock, StorageBlockedError, throwUploadError } from "@/lib/storageLimit";
+import PaymentProofLightbox from "../PaymentProofLightbox";
+
+// The three outcomes staff can give a payment, in the order they are usually reached.
+const STATUS_CHOICES = [
+  { value: "submitted", label: "Menunggu verifikasi", hint: "Bukti belum diperiksa" },
+  { value: "completed", label: "Diterima", hint: "Bukti sesuai" },
+  { value: "rejected", label: "Ditolak", hint: "Bukti tidak sesuai" },
+] as const;
 
 type Proof = { id: number; image_data: unknown; image_url?: string };
 
@@ -83,6 +91,8 @@ export default function PaymentEditPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [openProofId, setOpenProofId] = useState<number | null>(null);
+  const closeProof = useCallback(() => setOpenProofId(null), []);
   const paymentId = record?.paymentId;
   const onImageError = useImageRefresh(useCallback(async () => {
     if (!paymentId) return;
@@ -279,6 +289,7 @@ export default function PaymentEditPage() {
     }
   }
 
+  const openProof = record?.proofs.find((proof) => proof.id === openProofId);
   const update = (values: Partial<EditRecord>) =>
     setRecord((current) => (current ? { ...current, ...values } : current));
 
@@ -340,17 +351,19 @@ export default function PaymentEditPage() {
                   <option value="qris">QRIS</option>
                 </select>
               </div>
-              <div className="field-group">
-                <label htmlFor="paymentStatus">Status</label>
-                <select id="paymentStatus" value={record.status}
-                  onChange={(event) => update({ status: event.target.value })} required>
-                  {/* <option value="pending">Pending</option> */}
-                  <option value="submitted">Submitted</option>
-                  {/* <option value="paid">Paid</option> */}
-                  <option value="completed">Completed</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
+              <fieldset className="field-group full payment-status">
+                <legend>Status pembayaran</legend>
+                <div className="payment-status-choices">
+                  {STATUS_CHOICES.map((choice) => (
+                    <label className={`payment-status-choice ${choice.value}`} key={choice.value}>
+                      <input type="radio" name="paymentStatus" value={choice.value} required
+                        checked={record.status === choice.value}
+                        onChange={() => update({ status: choice.value })} />
+                      <span><strong>{choice.label}</strong><small>{choice.hint}</small></span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {record.status === "rejected" && (
                 <div className="field-group full">
                   <label htmlFor="paymentRejectionReason">Alasan penolakan</label>
@@ -378,14 +391,20 @@ export default function PaymentEditPage() {
             {record.proofs.length > 0 && (
               <div className="payment-proofs">
                 <h3>Bukti saat ini</h3>
-                {record.proofs.map((proof) => (
-                  <div className="payment-proof" key={proof.id}>
-                    {proofImageData(proof).startsWith("http") ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={proofImageData(proof)} alt={`Bukti pembayaran ${proof.id}`} onError={onImageError} />
-                    ) : <span>{proofImageData(proof)}</span>}
-                  </div>
-                ))}
+                <div className="payment-proof-list">
+                  {record.proofs.map((proof) => (
+                    <div className="payment-proof" key={proof.id}>
+                      {proofImageData(proof).startsWith("http") ? (
+                        <button className="payment-proof-preview" type="button"
+                          aria-label={`Perbesar bukti pembayaran ${proof.id}`} onClick={() => setOpenProofId(proof.id)}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={proofImageData(proof)} alt={`Bukti pembayaran ${proof.id}`} onError={onImageError} />
+                          <span>Klik untuk memperbesar</span>
+                        </button>
+                      ) : <span>{proofImageData(proof)}</span>}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -399,6 +418,10 @@ export default function PaymentEditPage() {
           </form>
         )}
       </section>
+      {openProof && (
+        <PaymentProofLightbox key={openProof.id} src={proofImageData(openProof)} alt={`Bukti pembayaran ${openProof.id}`}
+          onClose={closeProof} onImageError={onImageError} />
+      )}
     </main>
   );
 }
