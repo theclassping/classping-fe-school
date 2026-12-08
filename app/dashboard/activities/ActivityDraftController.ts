@@ -1,5 +1,5 @@
 import { randomId } from "@/lib/uuid";
-import { canSync, reportIssues, reportPayload, type ReportDraft, type ReportRecord } from "./activityEditorState";
+import { canSync, confirmPhotoRemoval, reportIssues, reportPayload, type ReportDraft, type ReportRecord } from "./activityEditorState";
 import { writeDraft, removeDraft, type PendingSave } from "./activityDraftStore";
 import { resizeImageForUpload } from "@/lib/imageResize";
 import { reportStorageBlock, storageBlockFrom, StorageBlockedError } from "@/lib/storageLimit";
@@ -74,7 +74,11 @@ export class ActivityDraftController {
     this.idle = setTimeout(() => { this.clearTimers(); void this.sync().catch(() => {}); }, 1000);
     if (!this.deadline) this.deadline = setTimeout(() => { this.clearTimers(); void this.sync().catch(() => {}); }, 5000);
   }
-  start() { this.uploadPhotos(); if (this.pending || this.draft.version !== this.draft.syncedVersion) this.schedule(true); }
+  start() {
+    // The page closed during an undo window: that delete is final now.
+    if (this.draft.undoPhoto) this.change(confirmPhotoRemoval, true);
+    this.uploadPhotos(); if (this.pending || this.draft.version !== this.draft.syncedVersion) this.schedule(true);
+  }
   private async sendPending() {
     const pending = this.pending!;
     const result = await reportRequest<ReportRecord>(pending.url, { method: pending.method, headers: { "Content-Type": "application/json" }, body: pending.body });
@@ -85,19 +89,24 @@ export class ActivityDraftController {
     // A new photo may have been removed locally while its initial save was in flight.
     for (const photo of result.activity_images) {
       const included = sent.some(item => !item._destroy && (item.id === photo.id || (!!item.client_id && isNewImage(item.client_id, item.image_data, photo))));
-      const retained = this.draft.photos.some(item => item.id === photo.id || (!item.id && isNewImage(item.key, item.uploadKey || item.imageData, photo)));
+      // A photo set aside for undo is still the teacher's until the undo window closes.
+      const kept = this.draft.undoPhoto ? [...this.draft.photos, this.draft.undoPhoto.photo] : this.draft.photos;
+      const retained = kept.some(item => item.id === photo.id || (!item.id && isNewImage(item.key, item.uploadKey || item.imageData, photo)));
       if (included && !retained) removed.push(photo.id);
     }
+    const withSaved = (p: ReportDraft["photos"][number]) => {
+      const saved = result.activity_images.find(item => p.id ? p.id === item.id : p.upload === "complete" && isNewImage(p.key, p.uploadKey || p.imageData, item));
+      if (!saved) return p;
+      // Presigned URLs are reused server-side and may arrive with only ~10 minutes left, so only keep a recent one.
+      const keepPreview = !!p.url && (!!p.file || Date.now() - (p.urlRefreshedAt || 0) < 300000);
+      return { ...p, id: saved.id, imageData: saved.image_data, url: keepPreview ? p.url : saved.image_url || p.url,
+        urlRefreshedAt: keepPreview ? p.urlRefreshedAt : Date.now() };
+    };
     this.draft = { ...this.draft, activityId: result.id, revision: result.revision, workflowVersion: result.workflow_version,
       syncedVersion: pending.version, published: result.is_publish,
-      photos: this.draft.photos.map(p => {
-        const saved = result.activity_images.find(item => p.id ? p.id === item.id : p.upload === "complete" && isNewImage(p.key, p.uploadKey || p.imageData, item));
-        if (!saved) return p;
-        // Presigned URLs are reused server-side and may arrive with only ~10 minutes left, so only keep a recent one.
-        const keepPreview = !!p.url && (!!p.file || Date.now() - (p.urlRefreshedAt || 0) < 300000);
-        return { ...p, id: saved.id, imageData: saved.image_data, url: keepPreview ? p.url : saved.image_url || p.url,
-          urlRefreshedAt: keepPreview ? p.urlRefreshedAt : Date.now() };
-      }),
+      photos: this.draft.photos.map(withSaved),
+      // The set-aside photo learns its id too, so a confirmed delete can name it.
+      undoPhoto: this.draft.undoPhoto && { ...this.draft.undoPhoto, photo: withSaved(this.draft.undoPhoto.photo) },
       // Only acknowledge removals actually included in this write.
       removedPhotoIds: [...new Set(removed)],
     };

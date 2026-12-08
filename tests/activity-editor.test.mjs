@@ -197,3 +197,42 @@ test('removing the focused photo selects its neighbour and preserves other stude
   assert.equal(state.activePhotoIndex(empty),-1);
   assert.equal(empty.expanded,'');
 });
+test('a deleted photo is set aside for undo and the server is told only once the delete is confirmed', async () => {
+  const {state, controller:c} = environment();
+  c.draft.photos=[{...photo(1,1),id:1},{...photo(2,2),id:2},{...photo(3,3),id:3}];
+  c.change(d=>state.selectReportPhoto(d,1),false,false);
+  c.change(d=>state.setAsideReportPhoto(d,'photo-2'),false,false);
+  assert.deepEqual(c.draft.photos.map(p=>p.key),['photo-1','photo-3']);
+  assert.deepEqual(c.draft.removedPhotoIds,[],'nothing is deleted on the server during the undo window');
+  assert(!state.reportPayload(c.draft,false,'save').activity_images.some(p=>p._destroy));
+
+  c.change(state.restoreReportPhoto,false,false);
+  assert.deepEqual(c.draft.photos.map(p=>p.key),['photo-1','photo-2','photo-3'],'undo returns the photo to its place');
+  assert.equal(c.draft.expanded,'photo-2');
+  assert.equal(c.draft.undoPhoto,undefined);
+
+  c.change(d=>state.setAsideReportPhoto(d,'photo-2'),false,false);
+  c.change(d=>state.setAsideReportPhoto(d,'photo-1'),false,false);
+  assert.deepEqual(c.draft.removedPhotoIds,[2],'deleting another photo makes the earlier delete final');
+  c.change(state.confirmPhotoRemoval,false);
+  assert.deepEqual(c.draft.removedPhotoIds,[2,1]);
+  assert.equal(c.draft.undoPhoto,undefined);
+  c.dispose();
+});
+test('a new photo deleted while its first save is in flight survives for undo and is deleted by id on confirm', async () => {
+  const {state, controller:c} = environment();
+  c.draft.photos=[photo(null,1)];
+  let release, started;
+  const startedPromise = new Promise(resolve => { started = resolve; });
+  global.fetch = async () => {
+    started(); await new Promise(resolve => { release=resolve; });
+    return Response.json(server({}, {revision:1, activity_images:[{id:5,client_id:'photo-1'}]}));
+  };
+  const first=c.sync(); await startedPromise;
+  c.change(d=>state.setAsideReportPhoto(d,'photo-1'),false,false); release(); await first;
+  assert.deepEqual(c.draft.removedPhotoIds,[],'the set-aside photo is not deleted behind the teacher\'s back');
+  assert.equal(c.draft.undoPhoto.photo.id,5);
+  c.change(state.confirmPhotoRemoval,false);
+  assert.deepEqual(c.draft.removedPhotoIds,[5]);
+  c.dispose();
+});

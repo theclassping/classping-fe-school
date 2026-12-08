@@ -15,6 +15,8 @@ export type ReportDraft = {
   removedPhotoIds: number[]; expanded: string; version: number; syncedVersion: number;
   published: boolean; updatedAt: number;
   review?: boolean;
+  /** The photo just deleted, kept aside so "Urungkan" can put it back. The server is told only once this clears. */
+  undoPhoto?: { photo: ReportPhoto; index: number };
 };
 export type ReportRecord = {
   id: number; client_id?: string; revision: number; workflow_version: number;
@@ -67,6 +69,32 @@ export function removeReportPhoto(draft: ReportDraft, key: string): ReportDraft 
     removedPhotoIds: removed.id ? [...new Set([...draft.removedPhotoIds, removed.id])] : draft.removedPhotoIds,
     expanded: activeKey === key ? photos[Math.min(index, photos.length - 1)]?.key || "" : activeKey || "",
   };
+}
+/** Server-side removal of the set-aside photo, if any: the point where a delete can no longer be undone. */
+export function confirmPhotoRemoval(draft: ReportDraft): ReportDraft {
+  if (!draft.undoPhoto) return draft;
+  const { id } = draft.undoPhoto.photo;
+  return { ...draft, undoPhoto: undefined,
+    removedPhotoIds: id ? [...new Set([...draft.removedPhotoIds, id])] : draft.removedPhotoIds };
+}
+/** Takes a photo out of the report but keeps it aside for undo. An earlier set-aside photo becomes final. */
+export function setAsideReportPhoto(draft: ReportDraft, key: string): ReportDraft {
+  const settled = confirmPhotoRemoval(draft);
+  const index = settled.photos.findIndex(photo => photo.key === key);
+  if (index < 0) return settled;
+  const photo = settled.photos[index];
+  const next = removeReportPhoto(settled, key);
+  return { ...next, removedPhotoIds: settled.removedPhotoIds, undoPhoto: { photo, index } };
+}
+/** Puts the set-aside photo back where it was and selects it. */
+export function restoreReportPhoto(draft: ReportDraft): ReportDraft {
+  if (!draft.undoPhoto) return draft;
+  const { photo, index } = draft.undoPhoto;
+  // An upload interrupted by the delete starts again.
+  const restored: ReportPhoto = photo.upload === "uploading" ? { ...photo, upload: "pending" } : photo;
+  const photos = [...draft.photos];
+  photos.splice(Math.min(index, photos.length), 0, restored);
+  return { ...draft, photos, expanded: restored.key, undoPhoto: undefined };
 }
 export function canSync(draft: ReportDraft) {
   return !!(draft.title.trim() && draft.classId && draft.teacherId && draft.date);
