@@ -4,11 +4,12 @@ import Link from "next/link";
 import { Download, Eye, EyeOff, FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import BrandLogo from "../components/BrandLogo";
+import { toLoginIdentifier } from "@/lib/loginIdentifier";
 
 export default function LoginPage() {
 const router = useRouter();
 
-const [email, setEmail] = useState("");
+const [identifier, setIdentifier] = useState("");
 const [password, setPassword] = useState("");
 const [showPassword, setShowPassword] = useState(false);
 const [error, setError] = useState("");
@@ -27,7 +28,7 @@ try {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      email,
+      ...toLoginIdentifier(identifier),
       password,
     }),
   });
@@ -35,7 +36,7 @@ try {
   const data = await response.json();
 
   if (!response.ok) {
-    setError(data.detail || "Invalid email or password");
+    setError(data.detail || "Email/nomor HP atau kata sandi salah");
     return;
   }
 
@@ -93,18 +94,21 @@ try {
 
           <form onSubmit={handleSubmit} className="login-form">
             {error && ( <div className="login-error"> {error} </div> )}
-            <label htmlFor="loginEmail">
-              Alamat email
+            <label htmlFor="loginIdentifier">
+              Email atau nomor HP
             </label>
 
             <div className="login-input">
               <input
-                id="loginEmail"
-                name="email"
-                type="email"
-                value={email} 
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="nama@email.com"
+                id="loginIdentifier"
+                name="username"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                placeholder="nama@email.com atau 0812…"
                 required
               />
             </div>
