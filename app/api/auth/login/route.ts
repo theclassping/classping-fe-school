@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       return NextResponse.json(
         {
-          detail: data.detail || "Invalid email or password",
+          detail: data.detail || "Email/nomor HP atau kata sandi salah",
         },
         { status: response.status }
       );
