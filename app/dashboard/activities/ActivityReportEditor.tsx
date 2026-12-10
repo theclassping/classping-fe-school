@@ -22,7 +22,7 @@ import { STORAGE_RESTORED_EVENT } from "@/lib/storageLimit";
 /** How long "Urungkan" stays available after a photo is deleted. */
 const UNDO_WINDOW_MS = 7000;
 
-function PhotoPreview({ photo, close, onImageError }: { photo: ReportPhoto; close: () => void; onImageError: (event: SyntheticEvent<HTMLImageElement>) => void }) {
+function PhotoPreview({ photo, close, onImageError }: { photo: ReportPhoto; close: () => void; onImageError: MediaErrorHandler }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className="report-photo-dialog" aria-label="Pratinjau foto aktivitas" onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }}>
