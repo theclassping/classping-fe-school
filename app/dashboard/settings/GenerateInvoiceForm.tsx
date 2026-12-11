@@ -3,6 +3,7 @@
 import { loadClassOptions } from "@/lib/classOptions";
 
 import { FormEvent, useEffect, useState } from "react";
+import { FlowHelp } from "@/app/components/SupportLink";
 
 type FeeType = {
   id: number;
@@ -268,6 +269,8 @@ export default function GenerateInvoiceForm({
               />
             </div>
           </div>
+
+          <FlowHelp topic="Membuat tagihan" />
 
           <div className="modal-actions">
             <button

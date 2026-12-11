@@ -8,6 +8,7 @@ import { notifySaved } from "@/lib/notifications";
 import { useImageRefresh } from "@/lib/useImageRefresh";
 import { reportStorageBlock, StorageBlockedError, throwUploadError } from "@/lib/storageLimit";
 import PaymentProofLightbox from "../PaymentProofLightbox";
+import { FlowHelp } from "@/app/components/SupportLink";
 
 // The three outcomes staff can give a payment, in the order they are usually reached.
 const STATUS_CHOICES = [
@@ -415,6 +416,7 @@ export default function PaymentEditPage() {
               </button>
             </div>
             {error && <p className="settings-save-message form-error" role="alert">{error}</p>}
+            <FlowHelp topic="Memverifikasi atau mengubah pembayaran" />
           </form>
         )}
       </section>

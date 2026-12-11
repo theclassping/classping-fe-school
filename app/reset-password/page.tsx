@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import BrandLogo from "../components/BrandLogo";
+import SupportLink from "../components/SupportLink";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -87,6 +88,7 @@ function ResetPasswordForm() {
               <button className="reset-submit" type="submit" disabled={loading || !uid || !token}>{loading ? "Menyimpan…" : "Simpan kata sandi baru"}</button>
             </form>
             <p className="reset-help"><Link href="/forgot-password">Minta tautan pemulihan baru</Link></p>
+            <p className="reset-help">Masih terkendala? <SupportLink topic="Membuat kata sandi baru" error={error}>Hubungi tim ClassPing</SupportLink></p>
           </>
         )}
       </section>

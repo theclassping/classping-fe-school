@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SessionUser } from "@/lib/session";
 import NotificationBell from "./NotificationBell";
+import HelpMenu from "./HelpMenu";
+import { setSupportIdentity } from "@/lib/support";
 import { loadCurrentBranch, branchUpdatedEvent, type Branch } from "../profile/branchApi";
 import {
   defaultSchoolProfile,
@@ -24,6 +26,7 @@ export default function SchoolHeader({ onMenuClick }: SchoolHeaderProps) {
   const [role, setRole] = useState<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [branch, setBranch] = useState<Branch | null>(null);
   const [schoolName, setSchoolName] = useState<string | null>(null);
@@ -121,12 +124,14 @@ export default function SchoolHeader({ onMenuClick }: SchoolHeaderProps) {
       if (!actionsRef.current?.contains(event.target as Node)) {
         setProfileOpen(false);
         setNotificationsOpen(false);
+        setHelpOpen(false);
       }
     }
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setProfileOpen(false);
         setNotificationsOpen(false);
+        setHelpOpen(false);
       }
     }
     document.addEventListener("mousedown", closeOnOutsideClick);
@@ -136,6 +141,17 @@ export default function SchoolHeader({ onMenuClick }: SchoolHeaderProps) {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, []);
+
+  const supportIdentity = {
+    school: [schoolName, branch?.name].filter(Boolean).join(" · "),
+    account: profile.email ? `${profile.name}${profile.role ? ` (${profile.role})` : ""}` : "",
+    contact: profile.email,
+  };
+  const { school: supportSchool, account: supportAccount, contact: supportContact } = supportIdentity;
+  useEffect(() => {
+    setSupportIdentity({ school: supportSchool, account: supportAccount, contact: supportContact });
+  }, [supportSchool, supportAccount, supportContact]);
+  const openHelp = useCallback(() => { setHelpOpen(true); setProfileOpen(false); setNotificationsOpen(false); }, []);
 
   async function logout() {
     setLoggingOut(true);
@@ -164,8 +180,15 @@ export default function SchoolHeader({ onMenuClick }: SchoolHeaderProps) {
           <NotificationBell
             role={role}
             open={notificationsOpen}
-            onToggle={() => { setNotificationsOpen((value) => !value); setProfileOpen(false); }}
+            onToggle={() => { setNotificationsOpen((value) => !value); setProfileOpen(false); setHelpOpen(false); }}
             onClose={() => setNotificationsOpen(false)}
+          />
+          <HelpMenu
+            open={helpOpen}
+            onToggle={() => { setHelpOpen((value) => !value); setProfileOpen(false); setNotificationsOpen(false); }}
+            onClose={() => setHelpOpen(false)}
+            onOpen={openHelp}
+            identity={supportIdentity}
           />
           <button
             className="profile profile-button"
@@ -176,6 +199,7 @@ export default function SchoolHeader({ onMenuClick }: SchoolHeaderProps) {
             onClick={() => {
               setProfileOpen((open) => !open);
               setNotificationsOpen(false);
+              setHelpOpen(false);
             }}
           >
             <span className="profile-avatar">{getInitials(profile.name)}</span>

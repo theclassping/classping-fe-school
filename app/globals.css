@@ -6353,3 +6353,25 @@ html body select:not([multiple]):not([size]) {
 }
 .activity-media-play svg { width: 14px; height: 14px; margin-left: 2px; }
 .activity-photo video, .activity-cover video { background: #000; }
+
+/* Help entry points: top-bar menu, error prompt, sidebar card and in-flow lines. */
+.help-card-chat { display: block; margin: 0 4px 8px; padding: 9px 10px; border-radius: 10px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+.help-card-chat:hover { filter: brightness(.94); }
+.help-button i { background: #D9482B; }
+.help-menu > a { grid-template-columns: 38px 1fr; align-items: center; }
+.help-menu > a > div { min-width: 0; }
+.help-menu > a > span svg { width: 18px; height: 18px; }
+.help-menu > a small { overflow-wrap: anywhere; }
+.help-menu > a.help-menu-report { background: #FFF4EF; }
+.help-menu > a.help-menu-report > span { color: #A8322A; background: #FCE6E0; }
+.help-menu > a.help-menu-report small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.help-prompt { position: absolute; top: calc(100% + 12px); right: 0; z-index: 39; display: flex; align-items: center; gap: 9px; width: max-content; max-width: min(340px, calc(100vw - 32px)); padding: 10px 10px 10px 13px; border: 1px solid #F3C9BD; border-radius: 12px; background: #FFF4EF; color: #6E3A2E; font-size: 12px; line-height: 1.45; box-shadow: 0 14px 34px rgba(58,47,39,.14); }
+.help-prompt > svg { flex: 0 0 auto; width: 16px; height: 16px; color: #A8322A; }
+.help-prompt a { color: #A8322A; font-weight: 700; text-underline-offset: 3px; }
+.help-prompt button { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; color: inherit; background: transparent; cursor: pointer; }
+.help-prompt button:hover { background: #FCE6E0; }
+.help-prompt button svg { width: 14px; height: 14px; }
+.flow-help { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.flow-help > svg { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 2px; color: var(--green); }
+.flow-help a { color: var(--green); font-weight: 700; text-underline-offset: 3px; }
+.login-support { margin-top: 18px; }

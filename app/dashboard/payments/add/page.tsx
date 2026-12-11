@@ -8,6 +8,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { resizeImageForUpload } from "@/lib/imageResize";
 import { notifySaved } from "@/lib/notifications";
 import { reportStorageBlock, StorageBlockedError, throwUploadError } from "@/lib/storageLimit";
+import { FlowHelp } from "@/app/components/SupportLink";
 
 type SchoolClass = { id: number; name?: string; code?: string };
 type Student = {
@@ -363,6 +364,7 @@ export default function AddPaymentPage() {
               {error}
             </p>
           )}
+          <FlowHelp topic="Mencatat pembayaran" />
         </form>
       </section>
     </main>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Download, Eye, EyeOff, FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import BrandLogo from "../components/BrandLogo";
+import SupportLink from "../components/SupportLink";
 import { toLoginIdentifier } from "@/lib/loginIdentifier";
 
 export default function LoginPage() {
@@ -150,6 +151,8 @@ try {
               {loading ? "..." : ""}
             </button>
           </form>
+
+          <p className="reset-help login-support">Tidak bisa masuk? <SupportLink topic="Masuk ke portal" error={error}>Hubungi tim ClassPing</SupportLink></p>
 
           <a
             className="login-guide"

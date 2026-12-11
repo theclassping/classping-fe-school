@@ -18,6 +18,7 @@ import { useImageRefresh } from "@/lib/useImageRefresh";
 import { randomId } from "@/lib/uuid";
 import "./activityEditor.css";
 import { STORAGE_RESTORED_EVENT } from "@/lib/storageLimit";
+import { FlowHelp } from "@/app/components/SupportLink";
 
 /** How long "Urungkan" stays available after a photo is deleted. */
 const UNDO_WINDOW_MS = 7000;
@@ -271,6 +272,7 @@ export default function ActivityReportEditor({ editing = false }: { editing?: bo
       <details className="report-participants"><summary>Peserta kegiatan <span>{new Set([...draft.participants, ...tagged]).size} siswa</span></summary><p>Siswa yang ditandai otomatis menjadi peserta. Tambahkan peserta lain untuk menerima laporan dan foto bersama.</p><div>{students.map(s => <label key={s.id}><input type="checkbox" checked={draft.participants.includes(s.id) || tagged.includes(s.id)} disabled={tagged.includes(s.id)} onChange={e => change(d => ({ ...d, participants: e.target.checked ? [...d.participants, s.id] : d.participants.filter(id => id !== s.id) }), true)} /><span>{s.name}{tagged.includes(s.id) && <small>Ditandai di foto</small>}</span></label>)}</div></details>
     </>}
     </fieldset>
+    <FlowHelp topic="Membuat laporan aktivitas (foto atau video)" />
     <footer className="report-actions"><button type="button" className="secondary-button" disabled={busy} onClick={() => void saveDraft(true)}>Simpan &amp; tutup</button>{draft.review ? <button className="primary-button" disabled={busy || c.conflict || issues.length > 0} onClick={() => void publish()}>{busy ? "Mempublikasikan…" : "Publikasikan"}</button> : <button className="primary-button" disabled={busy || c.conflict} onClick={review}>Pratinjau laporan</button>}</footer>
     {previewPhoto && <PhotoPreview key={previewPhoto.key} photo={previewPhoto} close={() => setPreview(undefined)} onImageError={onImageError} />}
   </section></main>;

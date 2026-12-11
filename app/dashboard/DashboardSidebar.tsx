@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import LogoutButton from "./LogoutButton";
+import SupportLink from "@/app/components/SupportLink";
 import BrandLogo from "../components/BrandLogo";
 
 type DashboardSidebarProps = {
@@ -199,11 +200,12 @@ export default function DashboardSidebar({ open = false, onNavigate }: Dashboard
         <span className="help-icon">?</span>
         <strong>Butuh bantuan?</strong>
         <p>Tim ClassPing siap membantu Anda.</p>
-        <button type="button" onClick={() => {
+        <SupportLink className="help-card-chat">Chat WhatsApp</SupportLink>
+        <button type="button" className="help-card-email" onClick={() => {
           setContactSubject("Permintaan bantuan ClassPing");
           setContactMessage("");
           setContactOpen(true);
-        }}>Hubungi Kami</button>
+        }}>Kirim email</button>
       </div>
 
       <LogoutButton />
