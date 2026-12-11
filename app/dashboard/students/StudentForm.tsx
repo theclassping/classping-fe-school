@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { loadClassOptions } from "@/lib/classOptions";
 import { randomId } from "@/lib/uuid";
+import { FlowHelp } from "@/app/components/SupportLink";
 
 type Location = {
     id: number;
@@ -799,6 +800,8 @@ export default function StudentForm({
                     <button type="button" className="button-secondary" disabled={loading} onClick={() => setAdditionalGuardians((current) => [...current, {
                         key: randomId(), name: "", relationship: "", phone: "", email: "",
                     }])}>+ Tambah Wali</button>
+
+                    <FlowHelp topic="Menambah atau mengubah data siswa" />
 
                     <div className="modal-actions">
                         <button

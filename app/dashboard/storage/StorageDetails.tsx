@@ -221,7 +221,7 @@ export default function StorageDetails() {
               <div className="storage-details-total"><span>Kapasitas maksimum</span><strong>{data.capacityBytes === null ? "Belum tersedia" : formatBytes(data.capacityBytes)}</strong></div>
             </div>
             {storageWarning && (
-              <div className={`storage-details-warning is-${storageSeverity}`} role="alert">
+              <div className={`storage-details-warning is-${storageSeverity}`} role="alert" data-help="off">
                 <span>{storageWarning}</span>
                 <button type="button" className="button-secondary" onClick={openStorageDialog}>Kelola penyimpanan</button>
               </div>

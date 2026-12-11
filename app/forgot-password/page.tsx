@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
+import SupportLink from "../components/SupportLink";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -55,6 +56,7 @@ export default function ForgotPasswordPage() {
           <button className="reset-submit" type="submit" disabled={loading}>{loading ? "Mengirim…" : "Kirim tautan pemulihan"}</button>
         </form>
         <p className="reset-help"><Link href="/login">Kembali ke halaman masuk</Link></p>
+        <p className="reset-help">Tautan tidak sampai? <SupportLink topic="Memulihkan kata sandi" error={error}>Hubungi tim ClassPing</SupportLink></p>
       </section>
     </main>
   );
